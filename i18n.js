@@ -81,7 +81,7 @@ const LANGS = {
     credit: 'No oficial. Horarios de {g}, búsqueda de lugares © {o}',
   },
   'pt-BR': {
-    label: 'Português (Brasil)', full: '{c} ({r})',
+    label: 'Português', full: '{c} ({r})',
     title: 'Quando o Papai Noel chega?', desc: 'Digite um lugar para ver quando o Papai Noel chega e quanto falta.',
     input: 'Digite um lugar', hint: 'Digite um lugar, ex.: São Paulo', results: 'Resultados da busca',
     other: 'Buscar “{q}” em outros lugares', searching: 'Buscando…', none: '“{q}” não foi encontrado. Tente escrever de outra forma.',
