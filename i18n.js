@@ -12,6 +12,7 @@ const LANGS = {
     near: 'Estimated from the nearest stop, {s}, about {km} away.', local: 'Shown in your time. Local time there: {t}.',
     pole: 'Santa is still at the North Pole. Takeoff: {t}', home: 'All presents delivered. Santa is back at the North Pole.',
     at: 'Santa is now in {s}', next: 'Santa’s next stop: {s}',
+    copy: 'Copy link', copied: 'Link copied', share: 'Share',
     credit: 'Unofficial. Times from {g}, place search © {o}',
   },
   'zh-TW': {
@@ -24,6 +25,7 @@ const LANGS = {
     near: '以最近的停靠站{s}估算，相距約 {km}。', local: '以上是你的時間，當地是 {t}。',
     pole: '聖誕老人還在北極，{t} 出發', home: '聖誕老人送完禮物，回到北極了',
     at: '聖誕老人現在在{s}', next: '聖誕老人的下一站：{s}',
+    copy: '複製連結', copied: '已複製連結', share: '分享',
     credit: '非官方。時間來自 {g}，地點搜尋 © {o}',
   },
   'zh-CN': {
@@ -36,6 +38,7 @@ const LANGS = {
     near: '以最近的停靠站{s}估算，相距约 {km}。', local: '以上是你的时间，当地是 {t}。',
     pole: '圣诞老人还在北极，{t} 出发', home: '圣诞老人送完礼物，回到北极了',
     at: '圣诞老人现在在{s}', next: '圣诞老人的下一站：{s}',
+    copy: '复制链接', copied: '已复制链接', share: '分享',
     credit: '非官方。时间来自 {g}，地点搜索 © {o}',
   },
   'ja': {
@@ -48,6 +51,7 @@ const LANGS = {
     near: '最寄りの立ち寄り先、{s}（約 {km}）をもとにした目安です。', local: 'あなたの地域の時刻です。現地時刻は {t}。',
     pole: 'サンタはまだ北極にいます。出発：{t}', home: 'サンタは配達を終えて北極に戻りました',
     at: 'サンタの現在地：{s}', next: 'サンタの次の行き先：{s}',
+    copy: 'リンクをコピー', copied: 'コピーしました', share: '共有',
     credit: '非公式。時刻は {g}、場所検索は © {o}',
   },
   'ko': {
@@ -60,6 +64,7 @@ const LANGS = {
     near: '가장 가까운 경유지 기준 예상 시각입니다: {s}, 약 {km}.', local: '내 시간대 기준입니다. 현지 시각: {t}.',
     pole: '산타는 아직 북극에 있어요. 출발: {t}', home: '산타가 선물을 모두 배달하고 북극으로 돌아갔어요',
     at: '산타의 현재 위치: {s}', next: '산타의 다음 목적지: {s}',
+    copy: '링크 복사', copied: '링크 복사됨', share: '공유',
     credit: '비공식. 시각 출처 {g}, 장소 검색 © {o}',
   },
   'es': {
@@ -72,6 +77,7 @@ const LANGS = {
     near: 'Estimación según la parada más cercana: {s}, a unos {km}.', local: 'En tu hora. Hora local allí: {t}.',
     pole: 'Papá Noel sigue en el Polo Norte. Salida: {t}', home: 'Papá Noel ha repartido todos los regalos y ha vuelto al Polo Norte',
     at: 'Papá Noel está ahora en: {s}', next: 'Próxima parada de Papá Noel: {s}',
+    copy: 'Copiar enlace', copied: 'Enlace copiado', share: 'Compartir',
     credit: 'No oficial. Horarios de {g}, búsqueda de lugares © {o}',
   },
   'pt-BR': {
@@ -84,6 +90,7 @@ const LANGS = {
     near: 'Estimativa pela parada mais próxima: {s}, a cerca de {km}.', local: 'No seu horário. Hora local lá: {t}.',
     pole: 'O Papai Noel ainda está no Polo Norte. Partida: {t}', home: 'O Papai Noel entregou todos os presentes e voltou ao Polo Norte',
     at: 'O Papai Noel está agora em: {s}', next: 'Próxima parada do Papai Noel: {s}',
+    copy: 'Copiar link', copied: 'Link copiado', share: 'Compartilhar',
     credit: 'Não oficial. Horários de {g}, busca de lugares © {o}',
   },
   'fr': {
@@ -96,6 +103,7 @@ const LANGS = {
     near: 'Estimation d’après l’étape la plus proche : {s}, à environ {km}.', local: 'À votre heure. Heure locale sur place : {t}.',
     pole: 'Le père Noël est encore au pôle Nord. Départ : {t}', home: 'Le père Noël a tout distribué et est rentré au pôle Nord',
     at: 'Position actuelle du père Noël : {s}', next: 'Prochaine étape du père Noël : {s}',
+    copy: 'Copier le lien', copied: 'Lien copié', share: 'Partager',
     credit: 'Non officiel. Horaires de {g}, recherche de lieux © {o}',
   },
   'de': {
@@ -108,6 +116,7 @@ const LANGS = {
     near: 'Geschätzt nach dem nächstgelegenen Halt: {s}, etwa {km} entfernt.', local: 'In deiner Zeit. Ortszeit dort: {t}.',
     pole: 'Der Weihnachtsmann ist noch am Nordpol. Start: {t}', home: 'Alle Geschenke sind verteilt. Der Weihnachtsmann ist zurück am Nordpol.',
     at: 'Der Weihnachtsmann ist gerade hier: {s}', next: 'Nächster Halt des Weihnachtsmanns: {s}',
+    copy: 'Link kopieren', copied: 'Link kopiert', share: 'Teilen',
     credit: 'Inoffiziell. Zeiten von {g}, Ortssuche © {o}',
   },
   'it': {
@@ -120,6 +129,7 @@ const LANGS = {
     near: 'Stima in base alla tappa più vicina: {s}, a circa {km}.', local: 'Nel tuo orario. Ora locale sul posto: {t}.',
     pole: 'Babbo Natale è ancora al Polo Nord. Partenza: {t}', home: 'Babbo Natale ha consegnato tutti i regali ed è tornato al Polo Nord',
     at: 'Posizione attuale di Babbo Natale: {s}', next: 'Prossima tappa di Babbo Natale: {s}',
+    copy: 'Copia link', copied: 'Link copiato', share: 'Condividi',
     credit: 'Non ufficiale. Orari da {g}, ricerca dei luoghi © {o}',
   },
   'id': {
@@ -132,6 +142,7 @@ const LANGS = {
     near: 'Perkiraan dari perhentian terdekat: {s}, sekitar {km}.', local: 'Menurut waktu Anda. Waktu setempat: {t}.',
     pole: 'Sinterklas masih di Kutub Utara. Berangkat: {t}', home: 'Semua hadiah sudah diantar. Sinterklas kembali ke Kutub Utara.',
     at: 'Sinterklas sekarang di: {s}', next: 'Perhentian Sinterklas berikutnya: {s}',
+    copy: 'Salin tautan', copied: 'Tautan disalin', share: 'Bagikan',
     credit: 'Tidak resmi. Waktu dari {g}, pencarian tempat © {o}',
   },
   'vi': {
@@ -144,6 +155,7 @@ const LANGS = {
     near: 'Ước tính theo điểm dừng gần nhất: {s}, cách khoảng {km}.', local: 'Theo giờ của bạn. Giờ địa phương: {t}.',
     pole: 'Ông già Noel vẫn ở Bắc Cực. Khởi hành: {t}', home: 'Ông già Noel đã phát hết quà và trở về Bắc Cực',
     at: 'Ông già Noel đang ở: {s}', next: 'Điểm dừng tiếp theo của ông già Noel: {s}',
+    copy: 'Sao chép liên kết', copied: 'Đã sao chép', share: 'Chia sẻ',
     credit: 'Không chính thức. Thời gian từ {g}, tìm địa điểm © {o}',
   },
 };

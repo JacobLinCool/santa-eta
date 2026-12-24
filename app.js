@@ -9,6 +9,7 @@ let stops = [], land = null;
 let picked = null;             // {name, lat, lng, stop, km}; km is null when the place is itself a stop
 let options = [], active = -1; // search dropdown
 let lang = DEFAULT_LANG, names = {};
+let path = null;               // route line between Santa and the picked place
 
 /* ---------- Language ---------- */
 const T = (key, vars = {}) => LANGS[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
@@ -31,6 +32,9 @@ async function setLang(next) {
   $('q').setAttribute('aria-label', T('input'));
   $('list').setAttribute('aria-label', T('results'));
   $('lang').value = lang;
+  $('copy').querySelector('span').textContent = T('copy');
+  $('copy').classList.remove('done');
+  $('share').querySelector('span').textContent = T('share');
   const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
   $('credit').replaceChildren(...LANGS[lang].credit.split(/(\{\w\})/).map(x =>
     x === '{g}' ? link('https://santatracker.google.com/', 'Google Santa Tracker')
@@ -80,11 +84,39 @@ function indexAt(t) {
   return i;
 }
 const wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
+// Points along the shortest way over the globe, like the official tracker.
+function along(a, b, f) {
+  const r = Math.PI / 180, vec = p => [Math.cos(p.lat * r) * Math.cos(p.lng * r), Math.cos(p.lat * r) * Math.sin(p.lng * r), Math.sin(p.lat * r)];
+  const u = vec(a), v = vec(b), w = distance(a, b) / 6371;
+  if (w < 1e-6) return { lat: a.lat, lng: a.lng };
+  const p = Math.sin((1 - f) * w), q = Math.sin(f * w), [x, y, z] = u.map((c, i) => c * p + v[i] * q);
+  return { lat: Math.atan2(z, Math.hypot(x, y)) / r, lng: Math.atan2(y, x) / r };
+}
 function santaAt(t) {
   const i = indexAt(t), a = stops[i], b = stops[i + 1];
-  if (!b || t <= a.dep) return a;
-  const f = (t - a.dep) / (b.arr - a.dep);
-  return { lat: a.lat + (b.lat - a.lat) * f, lng: wrap(a.lng + wrap(b.lng - a.lng) * f) };
+  return !b || t <= a.dep ? a : along(a, b, (t - a.dep) / (b.arr - a.dep));
+}
+// The real route: from Santa through every stop on the way to the picked one, or back to it if he has already been there.
+// Longitudes run on past ±180 so the line never jumps across the map.
+function findPath(t) {
+  if (!picked) return null;
+  const i = indexAt(t), j = stops.indexOf(picked.stop), passed = j <= i;
+  const nodes = [santaAt(t), ...(passed ? stops.slice(j, i + 1).reverse() : stops.slice(i + 1, j + 1))];
+  let lng = nodes[0].lng;
+  const line = [[lng, my(nodes[0].lat)]];
+  const go = (a, b, out) => {
+    const n = Math.max(1, Math.ceil(distance(a, b) / 300));
+    for (let k = 1; k <= n; k++) {
+      const p = k < n ? along(a, b, k / n) : b;
+      lng += wrap(p.lng - lng);
+      out.push([lng, my(p.lat)]);
+    }
+  };
+  nodes.slice(1).forEach((p, k) => go(nodes[k], p, line));
+  const tail = [line.at(-1)]; // from the nearest stop to a place that is not a stop
+  if (picked.km !== null) go(picked.stop, picked, tail);
+  const all = [...line, ...tail], xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  return { line, tail, passed, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 function distance(a, b) {
   const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 +
@@ -118,7 +150,9 @@ function pick(p) {
   if (there(s) !== clock(s.arr)) notes.push(T('local', { t: there(s) }));
   $('note').textContent = notes.join(' ');
   $('card').hidden = false;
-  history.replaceState(null, '', '#' + [encodeURIComponent(picked.name), p.lat, p.lng].join(','));
+  $('copy').classList.remove('done');
+  $('copy').querySelector('span').textContent = T('copy');
+  history.replaceState(null, '', shareUrl());
   tick();
   aim();
 }
@@ -134,7 +168,40 @@ function tick() {
     const s = picked.stop;
     $('left').textContent = t < s.arr ? T('left', { t: remain(s.arr - t) }) : t < s.dep ? T('here') : T('passed');
   }
+  path = findPath(t);
   if (!moving) draw();
+}
+
+/* ---------- Sharing ---------- */
+// ?to=taipei for a stop, ?to=<name>&at=<lat>,<lng> for any other place. A bare ?to=<name> also works.
+function shareUrl() {
+  const at = [picked.lat, picked.lng].map(v => +v.toFixed(4));
+  const q = picked.km === null ? `to=${encodeURIComponent(picked.stop.id)}` : `to=${encodeURIComponent(picked.name)}&at=${at}`;
+  return `${location.origin}${location.pathname}?${q}${lang === DEFAULT_LANG ? '' : `&lang=${lang}`}`;
+}
+let copyTimer = 0;
+$('copy').addEventListener('click', async () => {
+  const url = shareUrl(), label = $('copy').querySelector('span');
+  try { await navigator.clipboard.writeText(url); }
+  catch { prompt(T('copy'), url); return; }
+  label.textContent = T('copied');
+  $('copy').classList.add('done');
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { label.textContent = T('copy'); $('copy').classList.remove('done'); }, 2500);
+});
+$('share').hidden = !navigator.share;
+$('share').addEventListener('click', () => {
+  navigator.share({ title: T('title'), text: `${T('title')} ${$('place').textContent}`, url: shareUrl() }).catch(() => { /* closed by the user */ });
+});
+async function openLink(params) {
+  const to = (params.get('to') || '').trim().slice(0, 200), [lat, lng] = (params.get('at') || '').split(',').map(parseFloat);
+  if (!to) return;
+  const inner = stops.slice(1, -1);
+  const place = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { name: to, lat, lng }
+    : inner.find(s => s.id === to.toLowerCase()) || inner.find(s => s.names.includes(norm(to)));
+  $('q').value = to;
+  if (place) { pick(place); $('q').value = picked.name; }
+  else if (await lookup(to)) choose(0);
 }
 
 /* ---------- Search ---------- */
@@ -184,6 +251,7 @@ function suggest() {
 // Nominatim does not allow search-as-you-type: query only on Enter or click, and cache the answers.
 const cache = new Map();
 let asked = 0;
+// Resolves to true when the results are on screen.
 async function lookup(q) {
   const id = ++asked;
   show([], T('searching'));
@@ -194,9 +262,10 @@ async function lookup(q) {
       if (!r.ok) throw new Error(r.status);
       cache.set(key, await r.json());
     }
-    if (id !== asked) return;
+    if (id !== asked) return false;
     const found = cache.get(key).map(p => ({ label: p.name || q, sub: p.display_name, place: { name: p.name || q, lat: +p.lat, lng: +p.lon } }));
     show(found, found.length ? '' : T('none', { q }));
+    return found.length > 0;
   } catch {
     if (id === asked) show([], T('offline'));
   }
@@ -238,14 +307,15 @@ function setLand(rings) {
 }
 // Fits Santa and the picked place in the free space between the card and the footer.
 function target() {
-  const s = santaAt(Date.now()), base = Math.max(W / 170, 4.5), bottom = $('foot').getBoundingClientRect().top;
-  const top = Math.min($('now').getBoundingClientRect().bottom, bottom - 130);
-  const v = { x: s.lng, y: my(s.lat), k: base, cy: (top + bottom) / 2 };
-  if (picked) {
-    const dx = wrap(picked.lng - s.lng), dy = my(picked.lat) - v.y;
-    v.x += dx / 2;
-    v.y += dy / 2;
-    v.k = Math.min(base, (W - 110) / Math.abs(dx || 1e-6), (bottom - top - 70) / Math.abs(dy || 1e-6));
+  const s = santaAt(Date.now()), base = Math.max(W / 170, 4.5), box = document.querySelector('main').getBoundingClientRect();
+  const beside = matchMedia('(min-width: 900px)').matches; // same breakpoint as style.css
+  const left = beside ? box.right : 0, bottom = beside ? H : $('foot').getBoundingClientRect().top;
+  const top = beside ? 0 : Math.min(box.bottom, bottom - 130);
+  const v = { x: s.lng, y: my(s.lat), k: base, cx: (left + W) / 2, cy: (top + bottom) / 2 };
+  if (path) {
+    v.x = (path.x0 + path.x1) / 2;
+    v.y = (path.y0 + path.y1) / 2;
+    v.k = Math.min(base, (W - left - 80) / Math.max(path.x1 - path.x0, 1e-6), (bottom - top - (beside ? 90 : 60)) / Math.max(path.y1 - path.y0, 1e-6));
   }
   return v;
 }
@@ -258,7 +328,7 @@ function aim() {
   const dx = wrap(to.x - from.x);
   const step = t => {
     const p = Math.min(1, Math.max(0, (t - t0) / 700)), e = 1 - (1 - p) ** 3, mix = key => from[key] + (to[key] - from[key]) * e;
-    view = { x: from.x + dx * e, y: mix('y'), k: mix('k'), cy: mix('cy') };
+    view = { x: from.x + dx * e, y: mix('y'), k: mix('k'), cx: mix('cx'), cy: mix('cy') };
     moving = p < 1 ? requestAnimationFrame(step) : 0;
     draw();
   };
@@ -266,45 +336,63 @@ function aim() {
 }
 function draw() {
   if (!view) return;
-  const dpr = devicePixelRatio || 1, { x, y, k, cy } = view, now = Date.now(), s = santaAt(now);
-  const px = lng => W / 2 + wrap(lng - x) * k, py = lat => cy + (my(lat) - y) * k;
+  const dpr = devicePixelRatio || 1, { x, y, k, cx, cy } = view, now = Date.now(), s = santaAt(now);
+  const py = lat => cy + (my(lat) - y) * k;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (land) {
     ctx.fillStyle = '#bd3440';
-    const span = Math.ceil(W / 2 / k / 360 + 2);
+    const span = Math.ceil(W / k / 360 + 2);
     for (let n = -span; n <= span; n++) {
-      const ox = W / 2 + (n * 360 - x) * k;
+      const ox = cx + (n * 360 - x) * k;
       if (ox + 400 * k < 0 || ox - 400 * k > W) continue; // land crossing 180° extends past ±180
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * (cy - y * k));
       ctx.fill(land, 'evenodd');
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (py(-90) < H) ctx.fillRect(0, py(-90) - 1, W, H); // Antarctica runs off the bottom
   }
-  const i = indexAt(now);
+  const i = indexAt(now), size = Math.min(2.4, Math.max(1, k * 0.5)), lap = 360 * k;
   stops.forEach((p, n) => {
     ctx.fillStyle = n <= i ? '#fff' : '#ee8f97';
-    ctx.beginPath();
-    ctx.arc(px(p.lng), py(p.lat), n <= i ? 2.4 : 1.8, 0, 7);
-    ctx.fill();
+    // Repeat the dots when the map is zoomed out far enough to repeat.
+    for (let dx = (((p.lng - x) * k + cx) % lap + lap) % lap; dx < W; dx += lap) {
+      ctx.beginPath();
+      ctx.arc(dx, py(p.lat), n <= i ? size : size * 0.8, 0, 7);
+      ctx.fill();
+    }
   });
-  const sx = px(s.lng), sy = py(s.lat);
-  if (picked) {
-    const tx = sx + wrap(picked.lng - s.lng) * k, ty = py(picked.lat);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([2, 7]);
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#a3121f';
-    ctx.beginPath(); ctx.arc(tx, ty, 7, 0, 7); ctx.fill(); ctx.stroke();
+  let sx = cx + wrap(s.lng - x) * k;
+  if (path) {
+    const shift = Math.round((x - (path.x0 + path.x1) / 2) / 360) * 360;
+    const at = ([lng, v]) => [cx + (lng + shift - x) * k, cy + (v - y) * k];
+    const trace = pts => { ctx.beginPath(); pts.forEach((p, n) => ctx[n ? 'lineTo' : 'moveTo'](...at(p))); ctx.stroke(); };
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.strokeStyle = path.passed ? '#ffffff80' : '#fff';
+    ctx.lineWidth = Math.min(2.5, Math.max(1.5, k * 0.5));
+    trace(path.line);
+    if (path.tail.length > 1) {
+      ctx.lineWidth = 2;
+      ctx.setLineDash([1, 6]);
+      trace(path.tail);
+      ctx.setLineDash([]);
+    }
+    badge('wrapped-gift', ...at(path.tail.at(-1)), 15);
+    [sx] = at(path.line[0]);
   }
-  ctx.translate(sx, sy);
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.fill();
-  ctx.scale(1.25, 1.25);
-  ctx.fillStyle = '#d3202f'; ctx.fill(new Path2D('M-8 4C-7-5-1-10 8-6L6-1 7 4Z'));
-  ctx.fillStyle = '#2a0d10'; ctx.fill(new Path2D('M-8 3H7a2.5 2.5 0 0 1 0 5H-8a2.5 2.5 0 0 1 0-5ZM12-5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'));
+  badge('santa-hat', sx, py(s.lat), 23);
+}
+const icons = {};
+for (const name of ['santa-hat', 'wrapped-gift']) {
+  icons[name] = Object.assign(new Image(), { src: `icons/${name}.svg`, onload: () => draw() });
+}
+function badge(name, x, y, r) {
+  const img = icons[name], w = r * 1.5;
+  ctx.fillStyle = '#c9e8fa';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = r / 7;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, x - w / 2, y - w / 2, w, w);
 }
 function resize() {
   const dpr = devicePixelRatio || 1;
@@ -315,14 +403,10 @@ function resize() {
 addEventListener('resize', resize);
 
 /* ---------- Start ---------- */
-function fromHash() {
-  const [name, lat, lng] = location.hash.slice(1).split(',');
-  if (!name || !lat || !lng || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return;
-  try { return { name: decodeURIComponent(name), lat: +lat, lng: +lng }; } catch { /* malformed link */ }
-}
 (async () => {
-  const saved = readStore();
-  const ready = setLang(Object.hasOwn(LANGS, saved || '') ? saved : DEFAULT_LANG);
+  const params = new URLSearchParams(location.search);
+  // The visitor's own choice wins over the language in a shared link.
+  const ready = setLang([readStore(), params.get('lang')].find(l => Object.hasOwn(LANGS, l || '')) || DEFAULT_LANG);
   loadJson('data/land.json').then(r => { setLand(r); draw(); }).catch(console.warn);
   let route;
   try { [route] = await Promise.all([loadJson('data/route.json'), ready]); }
@@ -330,8 +414,7 @@ function fromHash() {
   setStops(route.stops);
   tick();
   resize();
-  const p = fromHash();
-  if (p) { pick(p); $('q').value = picked.name; }
+  openLink(params);
   setInterval(tick, 1000);
   setInterval(() => { if (!moving && document.visibilityState === 'visible') aim(); }, MIN);
   refreshRoute(route.generation).catch(console.warn);
