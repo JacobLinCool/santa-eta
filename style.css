@@ -26,7 +26,7 @@ h2{font-size:18px;font-weight:600;line-height:1.35}
 #note:empty{display:none}
 #now{margin:12px 0 0}
 footer{position:fixed;inset:auto 0 max(8px,env(safe-area-inset-bottom));padding-inline:16px;text-align:center;font-size:13px;pointer-events:none}
-footer p{margin:4px 0 0}footer>*,footer a{pointer-events:auto}
+footer p{margin:4px 0 0}footer select,footer a{pointer-events:auto}
 select{height:44px;padding:0 14px;font:inherit;font-size:16px;color:#fff;background:#7d0d17;border:1px solid #e58a92;border-radius:22px;text-align:center;cursor:pointer}
 option{color:#2a0d10;background:#fff}
 a{color:inherit}
@@ -36,7 +36,7 @@ h1,#note,#now,footer p{text-wrap:balance}
 button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;font:inherit;font-size:16px;font-weight:600;white-space:nowrap;color:#fff;background:#a3121f;border:0;border-radius:22px;cursor:pointer}
 #copy svg+svg,#copy.done svg:first-child{display:none}
 #copy.done svg+svg{display:block}
-footer div{display:flex;justify-content:center;align-items:flex-end;gap:10px;pointer-events:none}
+footer div{display:flex;justify-content:center;align-items:flex-end;gap:10px}
 footer img{display:block}
 /* On short screens the result matters more than the current stop. */
 @media(max-height:720px){section:not([hidden])+#now{display:none}}
